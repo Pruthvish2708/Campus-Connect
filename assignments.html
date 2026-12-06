@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="assignmentApp" ng-controller="AssignmentController" data-bs-theme="{{theme}}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignments - CampusConnect</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Google Font: Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- AngularJS -->
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+
+    <style>
+        :root {
+            --transition-speed: 0.3s;
+            --card-radius: 16px;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bs-body-bg);
+            transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+        }
+
+        /* Keyframe Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulseAlert {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-fade-in {
+            animation: fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .pulse-badge {
+            animation: pulseAlert 2s infinite ease-in-out;
+        }
+
+        /* Custom Cards & Hover Effects */
+        .custom-card {
+            border: none;
+            border-radius: var(--card-radius);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .interactive-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Task Item Transitions */
+        .assignment-item {
+            transition: all 0.25s ease;
+            border-left: 5px solid transparent;
+        }
+
+        .assignment-item.priority-High {
+            border-left-color: var(--bs-danger);
+        }
+
+        .assignment-item.priority-Medium {
+            border-left-color: var(--bs-warning);
+        }
+
+        .assignment-item.priority-Low {
+            border-left-color: var(--bs-info);
+        }
+
+        .assignment-item.completed {
+            opacity: 0.65;
+            background-color: var(--bs-tertiary-bg);
+        }
+
+        .assignment-item.completed .task-title {
+            text-decoration: line-through;
+        }
+
+        /* Progress Bar Animation */
+        .progress-bar {
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .cursor-pointer {
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container-fluid py-4 px-lg-5">
+
+    <!-- Header Bar -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3 animate-fade-in">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="fw-extrabold mb-0 text-primary">
+                    <i class="bi bi-journal-check me-2"></i>Assignments
+                </h1>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">CampusConnect Hub</span>
+            </div>
+            <p class="text-secondary mb-0 mt-1">
+                Organize, track, and manage your academic submissions efficiently.
+            </p>
+        </div>
+
+        <div class="d-flex gap-2 align-items-center">
+            <!-- Theme Switcher -->
+            <button class="btn btn-outline-secondary rounded-pill px-3" ng-click="toggleTheme()" title="Toggle Theme">
+                <i class="bi" ng-class="theme === 'light' ? 'bi-moon-stars-fill' : 'bi-sun-fill'"></i>
+            </button>
+
+            <!-- Dashboard Button -->
+            <a href="../index.html" class="btn btn-primary rounded-pill px-4">
+                <i class="bi bi-house-door-fill me-1"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI Summary Row -->
+    <div class="row g-3 mb-4 animate-fade-in">
+
+        <!-- Total -->
+        <div class="col-6 col-lg-3">
+            <div class="card custom-card interactive-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-secondary fw-semibold small text-uppercase">Total Tasks</span>
+                            <h2 class="display-6 fw-extrabold mb-0 text-body">{{ getCount('total') }}</h2>
+                        </div>
+                        <div class="bg-primary-subtle text-primary p-3 rounded-circle">
+                            <i class="bi bi-clipboard-check fs-3"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending -->
+        <div class="col-6 col-lg-3">
+            <div class="card custom-card interactive-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-secondary fw-semibold small text-uppercase">Pending</span>
+                            <h2 class="display-6 fw-extrabold mb-0 text-warning">{{ getCount('pending') }}</h2>
+                        </div>
+                        <div class="bg-warning-subtle text-warning p-3 rounded-circle">
+                            <i class="bi bi-hourglass-split fs-3"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completed -->
+        <div class="col-6 col-lg-3">
+            <div class="card custom-card interactive-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-secondary fw-semibold small text-uppercase">Completed</span>
+                            <h2 class="display-6 fw-extrabold mb-0 text-success">{{ getCount('completed') }}</h2>
+                        </div>
+                        <div class="bg-success-subtle text-success p-3 rounded-circle">
+                            <i class="bi bi-check-circle fs-3"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overdue -->
+        <div class="col-6 col-lg-3">
+            <div class="card custom-card interactive-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-secondary fw-semibold small text-uppercase">Overdue</span>
+                            <h2 class="display-6 fw-extrabold mb-0" ng-class="getCount('overdue') > 0 ? 'text-danger' : 'text-secondary'">
+                                {{ getCount('overdue') }}
+                            </h2>
+                        </div>
+                        <div class="bg-danger-subtle text-danger p-3 rounded-circle">
+                            <i class="bi bi-exclamation-octagon fs-3"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Progress Overview Bar -->
+    <div class="card custom-card mb-4 animate-fade-in">
+        <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-body small">Overall Completion Rate</span>
+                <span class="badge bg-primary rounded-pill">{{ getCompletionPercentage() }}% Done</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+                <div class="progress-bar bg-success" role="progressbar" ng-style="{'width': getCompletionPercentage() + '%'}"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Assignment Form -->
+    <div class="card custom-card mb-4 animate-fade-in">
+        <div class="card-header bg-primary text-white py-3 px-4 rounded-top-4 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-plus-circle me-2"></i>Add New Assignment
+            </h5>
+            <span class="badge bg-white text-primary rounded-pill">Fast Logging</span>
+        </div>
+
+        <div class="card-body p-4">
+            <form ng-submit="addAssignment()" id="assignmentForm">
+                <div class="row g-3">
+
+                    <!-- Title -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Assignment Title</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-body-tertiary"><i class="bi bi-pen"></i></span>
+                            <input type="text" ng-model="newAssignment.title" class="form-control" placeholder="e.g., Lab Report 3 or Assignment 2" required>
+                        </div>
+                    </div>
+
+                    <!-- Subject -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Subject</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-body-tertiary"><i class="bi bi-book"></i></span>
+                            <select ng-model="newAssignment.subject" class="form-select" required>
+                                <option value="">Select Subject</option>
+                                <option>Web Technology</option>
+                                <option>Computer Networks</option>
+                                <option>DAA</option>
+                                <option>Programming for Scientific Computing</option>
+                                <option>Microprocessor & Interfacing</option>
+                                <option>Bhartiya Science and Technology</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Due Date -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Due Date</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-body-tertiary"><i class="bi bi-calendar-event"></i></span>
+                            <input type="date" ng-model="newAssignment.dueDate" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <!-- Priority -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">Priority Level</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-body-tertiary"><i class="bi bi-flag"></i></span>
+                            <select ng-model="newAssignment.priority" class="form-select">
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                            </select>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="d-flex justify-content-end mt-3">
+                    <button type="submit" class="btn btn-primary px-4 rounded-pill">
+                        <i class="bi bi-plus-lg me-1"></i> Save Assignment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Assignment List & Controls -->
+    <div class="card custom-card animate-fade-in">
+        <div class="card-header bg-body-tertiary py-3 px-4 border-0 rounded-top-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <h5 class="fw-bold mb-0 text-body">
+                <i class="bi bi-list-task me-2 text-primary"></i>Assignment Directory
+            </h5>
+
+            <!-- Controls: Filter Tabs, Search & Sort -->
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <!-- Status Filter Buttons -->
+                <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-outline-primary" ng-class="{'active': statusFilter === 'all'}" ng-click="setStatusFilter('all')">All</button>
+                    <button class="btn btn-outline-primary" ng-class="{'active': statusFilter === 'pending'}" ng-click="setStatusFilter('pending')">Pending</button>
+                    <button class="btn btn-outline-primary" ng-class="{'active': statusFilter === 'completed'}" ng-click="setStatusFilter('completed')">Completed</button>
+                </div>
+
+                <!-- Search -->
+                <div class="input-group input-group-sm" style="max-width: 200px;">
+                    <span class="input-group-text bg-body border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control border-start-0" placeholder="Search task..." ng-model="searchQuery">
+                </div>
+
+                <!-- Sort dropdown -->
+                <select class="form-select form-select-sm" style="width: auto;" ng-model="sortBy">
+                    <option value="dueDate">Sort by Due Date</option>
+                    <option value="-priorityWeight">Sort by Priority</option>
+                    <option value="title">Sort by Title</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card-body p-4">
+
+            <!-- Empty State -->
+            <div class="text-center py-5" ng-if="(assignments | filter:filterAssignments | filter:searchQuery).length === 0">
+                <i class="bi bi-inbox fs-1 text-secondary opacity-50"></i>
+                <h6 class="fw-bold text-secondary mt-2">No assignments found</h6>
+                <p class="small text-secondary mb-0">Try clearing your filters or add a new assignment above.</p>
+            </div>
+
+            <!-- List Items -->
+            <div class="list-group gap-2">
+                <div class="list-group-item rounded-3 p-3 assignment-item custom-card"
+                     ng-class="['priority-' + item.priority, {'completed': item.completed}]"
+                     ng-repeat="item in assignments | filter:filterAssignments | filter:searchQuery | orderBy:sortBy">
+
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+
+                        <!-- Left Info -->
+                        <div class="d-flex align-items-start gap-3">
+                            <!-- Checkbox -->
+                            <div class="form-check mt-1">
+                                <input class="form-check-input cursor-pointer" type="checkbox" ng-model="item.completed" id="check-{{$index}}">
+                            </div>
+
+                            <div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <h6 class="fw-bold text-body mb-0 task-title">{{ item.title }}</h6>
+                                    <span class="badge bg-secondary-subtle text-secondary rounded-pill small">{{ item.subject }}</span>
+
+                                    <!-- Priority Badge -->
+                                    <span class="badge rounded-pill" ng-class="getPriorityBadgeClass(item.priority)">
+                                        {{ item.priority }} Priority
+                                    </span>
+
+                                    <!-- Overdue Warning Badge -->
+                                    <span class="badge bg-danger text-white rounded-pill pulse-badge" ng-if="isOverdue(item)">
+                                        <i class="bi bi-clock-history me-1"></i> Overdue
+                                    </span>
+                                </div>
+
+                                <div class="text-secondary small mt-1">
+                                    <i class="bi bi-calendar3 me-1"></i> Due: <strong>{{ item.dueDate | date:'mediumDate' }}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Action Buttons -->
+                        <div class="d-flex align-items-center gap-2">
+                            <button class="btn btn-sm" ng-class="item.completed ? 'btn-outline-warning' : 'btn-outline-success'" ng-click="item.completed = !item.completed">
+                                <i class="bi" ng-class="item.completed ? 'bi-arrow-counterclockwise' : 'bi-check2-circle'"></i>
+                                <span class="d-none d-md-inline">{{ item.completed ? 'Reopen' : 'Mark Done' }}</span>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" ng-click="deleteAssignment(item)" title="Delete Task">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-secondary py-4 mt-2">
+        <small class="fw-semibold">
+            CampusConnect &copy; 2026 &bull; Smart Student Academic Portal &bull; All Rights Reserved
+        </small>
+    </div>
+
+</div>
+
+<!-- Bootstrap 5 JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- AngularJS Application Logic -->
+<script>
+    var app = angular.module('assignmentApp', []);
+
+    app.controller('AssignmentController', function ($scope) {
+        $scope.theme = 'light';
+        $scope.statusFilter = 'all';
+        $scope.searchQuery = '';
+        $scope.sortBy = 'dueDate';
+
+        // Form Object Template
+        $scope.newAssignment = {
+            title: '',
+            subject: '',
+            dueDate: new Date(),
+            priority: 'Medium'
+        };
+
+        // Sample Pre-populated Data
+        $scope.assignments = [
+            {
+                id: 1,
+                title: 'REST API Documentation & Frontend Integration',
+                subject: 'Web Technology',
+                dueDate: new Date('2026-09-30'),
+                priority: 'High',
+                priorityWeight: 3,
+                completed: false
+            },
+            {
+                id: 2,
+                title: 'Packet Tracer Subnetting Lab Assignment',
+                subject: 'Computer Networks',
+                dueDate: new Date('2026-09-20'),
+                priority: 'High',
+                priorityWeight: 3,
+                completed: false
+            },
+            {
+                id: 3,
+                title: 'Dynamic Programming Complexity Report',
+                subject: 'DAA',
+                dueDate: new Date('2026-10-05'),
+                priority: 'Medium',
+                priorityWeight: 2,
+                completed: false
+            },
+            {
+                id: 4,
+                title: 'NumPy Array Optimization Exercise',
+                subject: 'Programming for Scientific Computing',
+                dueDate: new Date('2026-09-15'),
+                priority: 'Low',
+                priorityWeight: 1,
+                completed: true
+            }
+        ];
+
+        // Persistence: keep assignments in the browser so they survive a refresh
+        var STORAGE_KEY = 'campusConnect.assignments';
+        try {
+            var saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+            if (Array.isArray(saved)) {
+                $scope.assignments = saved.map(function (a) {
+                    a.dueDate = new Date(a.dueDate);
+                    return a;
+                });
+            }
+        } catch (e) { /* storage unavailable: keep the sample data */ }
+        $scope.$watch('assignments', function (value) {
+            try { localStorage.setItem(STORAGE_KEY, angular.toJson(value)); } catch (e) { /* ignore */ }
+        }, true);
+
+        // Toggle Theme
+        $scope.toggleTheme = function () {
+            $scope.theme = ($scope.theme === 'light') ? 'dark' : 'light';
+        };
+
+        // Add New Assignment
+        $scope.addAssignment = function () {
+            if (!$scope.newAssignment.title || !$scope.newAssignment.subject || !$scope.newAssignment.dueDate) return;
+
+            var weightMap = { 'High': 3, 'Medium': 2, 'Low': 1 };
+
+            $scope.assignments.push({
+                id: Date.now(),
+                title: $scope.newAssignment.title,
+                subject: $scope.newAssignment.subject,
+                dueDate: new Date($scope.newAssignment.dueDate),
+                priority: $scope.newAssignment.priority || 'Medium',
+                priorityWeight: weightMap[$scope.newAssignment.priority] || 2,
+                completed: false
+            });
+
+            // Reset Form Inputs
+            $scope.newAssignment = {
+                title: '',
+                subject: '',
+                dueDate: new Date(),
+                priority: 'Medium'
+            };
+        };
+
+        // Delete Assignment
+        $scope.deleteAssignment = function (item) {
+            var index = $scope.assignments.indexOf(item);
+            if (index !== -1) {
+                $scope.assignments.splice(index, 1);
+            }
+        };
+
+        // Overdue Detector
+        $scope.isOverdue = function (item) {
+            if (item.completed || !item.dueDate) return false;
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
+            var itemDate = new Date(item.dueDate);
+            itemDate.setHours(0, 0, 0, 0);
+            return itemDate < today;
+        };
+
+        // Priority Badge styling
+        $scope.getPriorityBadgeClass = function (priority) {
+            if (priority === 'High') return 'bg-danger-subtle text-danger border border-danger-subtle';
+            if (priority === 'Medium') return 'bg-warning-subtle text-warning border border-warning-subtle';
+            return 'bg-info-subtle text-info border border-info-subtle';
+        };
+
+        // Status Filtering
+        $scope.setStatusFilter = function (filter) {
+            $scope.statusFilter = filter;
+        };
+
+        $scope.filterAssignments = function (item) {
+            if ($scope.statusFilter === 'pending') return !item.completed;
+            if ($scope.statusFilter === 'completed') return item.completed;
+            return true;
+        };
+
+        // KPI Counts
+        $scope.getCount = function (type) {
+            if (type === 'total') return $scope.assignments.length;
+            if (type === 'pending') return $scope.assignments.filter(a => !a.completed).length;
+            if (type === 'completed') return $scope.assignments.filter(a => a.completed).length;
+            if (type === 'overdue') return $scope.assignments.filter(a => $scope.isOverdue(a)).length;
+            return 0;
+        };
+
+        // Progress Calculation
+        $scope.getCompletionPercentage = function () {
+            if ($scope.assignments.length === 0) return 0;
+            var completedCount = $scope.getCount('completed');
+            return Math.round((completedCount / $scope.assignments.length) * 100);
+        };
+    });
+</script>
+
+</body>
+</html>
