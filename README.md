@@ -2,7 +2,7 @@
 
 A responsive, front-end student portal that brings a student's dashboard, subjects, timetable, attendance, assignments, results, notices and profile into one place. Built with HTML5, CSS3, JavaScript, AngularJS and Bootstrap 5.
 
-**Live demo:** https://pruthvish2708.github.io/campus-connect/
+**Live demo:** file:///C:/Users/E%20tech/Downloads/Campus-Connect/index.html
 
 ## Features
 
